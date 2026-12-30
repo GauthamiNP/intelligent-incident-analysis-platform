@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-mode="live">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident analysis platform</title>
+  <meta name="description" content="Failures injected into a small Docker shop, and what the platform made of them.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 9h3l2-6 4 11 2-5h3' fill='none' stroke='%23008080' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Incident analysis platform</h1>
+    <p id="mode"></p>
+    <a href="https://github.com/GauthamiNP/intelligent-incident-analysis-platform">Source on GitHub</a>
+  </header>
+  <main>
+    <p id="notice" class="notice" role="status">Loading the lab…</p>
+    <div id="content" hidden>
+      <section class="recorder" aria-label="Run timeline">
+        <div class="controls">
+          <button id="play" class="primary">Play</button>
+          <button id="prev">Previous incident</button>
+          <button id="next">Next incident</button>
+          <button id="live" hidden>Back to now</button>
+          <label id="speed-label">Speed
+            <select id="speed"><option value="10">10×</option><option value="30" selected>30×</option><option value="60">60×</option></select>
+          </label>
+          <output id="clock"></output>
+        </div>
+        <div id="lanes"></div>
+        <ul class="legend">
+          <li><i class="swatch healthy"></i>Healthy</li>
+          <li><i class="swatch degraded"></i>Failing or slow</li>
+          <li><i class="swatch down"></i>Down</li>
+          <li class="hint">Drag the marker, or use the arrow keys.</li>
+        </ul>
+      </section>
+      <div class="columns">
+        <section aria-labelledby="map-title">
+          <h2 id="map-title">Service map</h2>
+          <div id="map"></div>
+          <h2>Last 5 minutes</h2>
+          <div id="charts"></div>
+        </section>
+        <section id="incident" aria-live="off"></section>
+      </div>
+      <section id="scores"></section>
+    </div>
+  </main>
+  <dialog id="postmortem" aria-label="Postmortem">
+    <div class="dialog-bar"><button id="download">Download Markdown</button><button id="close">Close</button></div>
+    <article></article>
+  </dialog>
+  <div id="tip" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

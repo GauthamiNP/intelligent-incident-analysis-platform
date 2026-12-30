@@ -1,0 +1,9 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["analyzer", "lab"]
+
+[tool.ruff]
+line-length = 116
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

@@ -1,0 +1,20 @@
+# What runs in the lab and who calls whom. Detection and root-cause ranking read this.
+gateway:
+  kind: service
+  user_facing: true
+  depends_on: [orders]
+orders:
+  kind: service
+  depends_on: [inventory, payments, postgres]
+inventory:
+  kind: service
+  depends_on: [redis]
+payments:
+  kind: service
+  depends_on: []
+postgres:
+  kind: datastore
+  depends_on: []
+redis:
+  kind: datastore
+  depends_on: []

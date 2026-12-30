@@ -1,0 +1,48 @@
+// Reads the logs of every container in this Compose project and ships them to Loki.
+
+discovery.docker "lab" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.project=incident-lab"]
+  }
+}
+
+discovery.relabel "lab" {
+  targets = discovery.docker.lab.targets
+
+  // Only the shop itself. The monitoring stack does not watch its own logs.
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    regex         = "gateway|orders|inventory|payments|postgres|redis"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "lab" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.lab.output
+  relabel_rules = discovery.relabel.lab.rules
+  forward_to    = [loki.process.lab.receiver]
+}
+
+loki.process "lab" {
+  stage.json {
+    expressions = {level = "level"}
+  }
+  stage.labels {
+    values = {level = ""}
+  }
+  forward_to = [loki.write.lab.receiver]
+}
+
+loki.write "lab" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

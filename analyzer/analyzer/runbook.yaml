@@ -1,0 +1,55 @@
+# Recovery steps by failure category. {node} is the root cause.
+# "datastore" overrides "service" steps when the root cause is a datastore.
+outage:
+  service:
+    - {do: "Check whether {node} is running and why it exited", run: "docker compose ps -a {node}"}
+    - {do: "Read its last log lines before the outage", run: "docker compose logs --tail=50 {node}"}
+    - {do: "Start it again", run: "docker compose up -d {node}"}
+    - {do: "If it keeps exiting, roll back to the last image that worked"}
+  datastore:
+    - {do: "Check whether {node} is running and why it exited", run: "docker compose ps -a {node}"}
+    - {do: "Check disk space and recent {node} logs before restarting", run: "docker compose logs --tail=50 {node}"}
+    - {do: "Start it again", run: "docker compose up -d {node}"}
+    - {do: "Confirm that its clients reconnected and check for lost writes"}
+  follow_up:
+    - "Run a second replica of {node} so that one crash is not an outage"
+    - "Add retries with backoff and a circuit breaker in the callers of {node}"
+latency:
+  service:
+    - {do: "Find what {node} waits on in its slowest requests", run: "docker compose logs --tail=100 {node}"}
+    - {do: "Check CPU and memory pressure on {node}", run: "docker stats --no-stream"}
+    - {do: "Undo the latest {node} change if the slowdown began with it"}
+    - {do: "Restart {node} if it is stuck rather than busy", run: "docker compose restart {node}"}
+  follow_up:
+    - "Alert on {node} p95 latency below the callers' timeout"
+    - "Set a time budget per request so that a slow {node} fails fast"
+application_error:
+  service:
+    - {do: "Open the stack trace and find the failing input", run: "docker compose logs {node} | grep Unhandled | tail -5"}
+    - {do: "Roll back {node} if the error began with a release or a config change"}
+    - {do: "Otherwise patch the failing branch and redeploy", run: "docker compose up -d --build {node}"}
+  follow_up:
+    - "Add a regression test with the input that crashed {node}"
+    - "Validate configuration when {node} starts instead of on the first request"
+resource_exhaustion:
+  service:
+    - {do: "Compare open and idle connections held by {node}", run: "docker compose exec postgres psql -U shop -c \"select state, count(*) from pg_stat_activity group by state\""}
+    - {do: "Restart {node} to release what it is holding", run: "docker compose restart {node}"}
+    - {do: "Find the code path that takes a connection and does not return it"}
+  follow_up:
+    - "Export connection pool usage from {node} and alert at 80%"
+    - "Set a maximum time that {node} may hold a connection"
+authentication:
+  service:
+    - {do: "Confirm which credential {node} is using and when it expired", run: "docker compose logs {node} | grep -i 'unauthorized' | tail -5"}
+    - {do: "Issue a new credential and update the {node} secret"}
+    - {do: "Recreate {node} so that it loads the new secret", run: "docker compose up -d --force-recreate {node}"}
+  follow_up:
+    - "Alert 14 days before any {node} credential expires"
+    - "Rotate {node} credentials automatically"
+unknown:
+  service:
+    - {do: "Read the {node} errors around the start of the incident", run: "docker compose logs --tail=100 {node}"}
+    - {do: "Compare with recent deploys and configuration changes"}
+  follow_up:
+    - "Add a detection pattern for the errors seen in this incident"
